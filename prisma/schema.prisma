@@ -18,6 +18,8 @@ model User {
   darkMode  Boolean  @default(false)
   emailVerified Boolean @default(false)
   accountStatus String @default("Active")
+  whopAccountId String? @unique
+  whopOnboardingStatus String @default("NOT_STARTED")
   createdAt DateTime @default(now())
 
   invoices     Invoice[]
