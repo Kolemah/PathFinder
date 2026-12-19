@@ -31,11 +31,20 @@ type SmileConfig = {
   reference: string;
 };
 
+type WhopVerification = {
+  id?: string;
+  status?: string;
+  session_url?: string;
+};
+
 export default function KycPage() {
   const { currentUser, addNotification } = useAppContext();
   const [verification, setVerification] = useState<KycVerification | null>(null);
   const [saving, setSaving] = useState(false);
   const [smile, setSmile] = useState<SmileConfig | null>(null);
+  const [whopVerification, setWhopVerification] =
+    useState<WhopVerification | null>(null);
+  const [startingWhopVerification, setStartingWhopVerification] = useState(false);
   const [form, setForm] = useState({
     legalName: "",
     dateOfBirth: "",
@@ -64,10 +73,38 @@ export default function KycPage() {
         }));
       }
 
+      const whopRes = await fetch("/api/whop/verification");
+      const whopData = await whopRes.json();
+      if (whopRes.ok && whopData.verification) {
+        setWhopVerification(whopData.verification);
+      }
+
     }
 
     loadKyc();
   }, [currentUser]);
+
+  async function startWhopVerification() {
+    if (startingWhopVerification) return;
+
+    setStartingWhopVerification(true);
+    const res = await fetch("/api/whop/verification", { method: "POST" });
+    const data = await res.json();
+    setStartingWhopVerification(false);
+
+    if (!res.ok) {
+      addNotification(data.error || "Could not start Whop verification", "error", {
+        href: "/kyc",
+        notificationType: "system",
+      });
+      return;
+    }
+
+    setWhopVerification(data.verification);
+    if (data.verification?.session_url) {
+      window.location.assign(data.verification.session_url);
+    }
+  }
 
   async function submitKyc() {
     if (!currentUser || saving) return;
@@ -203,6 +240,29 @@ export default function KycPage() {
               {saving ? "Submitting..." : "Submit KYC"}
             </Button>
           </div>
+        </Card>
+
+        <Card>
+          <div className="kyc-heading">
+            <div>
+              <span className="metric-label">Payment verification</span>
+              <h2>Whop identity verification</h2>
+            </div>
+            <span className={statusClass()}>
+              {whopVerification?.status || "Not started"}
+            </span>
+          </div>
+          <p className="metric-note">
+            PathPayX uses Whop to verify identity and protect payment and payout activity.
+            Whop hosts the secure ID and liveness check.
+          </p>
+          {whopVerification?.status !== "APPROVED" && (
+            <div className="kyc-actions">
+              <Button onClick={startWhopVerification} disabled={startingWhopVerification}>
+                {startingWhopVerification ? "Opening verification..." : "Start Whop verification"}
+              </Button>
+            </div>
+          )}
         </Card>
 
         <Card>

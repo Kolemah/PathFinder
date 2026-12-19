@@ -98,3 +98,118 @@ export async function ensureWhopSubaccount(input: {
     throw error;
   }
 }
+
+export async function createWhopCheckout(input: {
+  accountId: string;
+  amount: number;
+  currency: string;
+  description: string;
+  invoiceId: string;
+  redirectUrl: string;
+  applicationFeeAmount?: number;
+}) {
+  const response = await fetch(`${getWhopBaseUrl()}/checkout_configurations`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${getWhopApiKey()}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": `pathpayx-invoice-${input.invoiceId}`,
+    },
+    body: JSON.stringify({
+      account_id: input.accountId,
+      variant: {
+        billing_type: "one_time",
+        initial_price: input.amount,
+        currency: input.currency.toLowerCase(),
+        ...(input.applicationFeeAmount && input.applicationFeeAmount > 0
+          ? { application_fee_amount: input.applicationFeeAmount }
+          : {}),
+      },
+      metadata: { invoice_id: input.invoiceId },
+      redirect_url: input.redirectUrl,
+    }),
+    cache: "no-store",
+  });
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const message =
+      data && typeof data === "object" && "message" in data
+        ? String(data.message)
+        : "Whop could not create the checkout.";
+
+    throw new Error(`${message} (HTTP ${response.status})`);
+  }
+
+  const checkout = data as {
+    id?: string;
+    purchase_url?: string;
+    [key: string]: unknown;
+  };
+
+  if (!checkout.id || !checkout.purchase_url) {
+    throw new Error("Whop returned an incomplete checkout response.");
+  }
+
+  return checkout;
+}
+
+export async function createWhopVerification(input: {
+  accountId: string;
+  kind?: "individual" | "business";
+}) {
+  const response = await fetch(
+    `${getWhopBaseUrl()}/verifications?account_id=${encodeURIComponent(input.accountId)}`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${getWhopApiKey()}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ kind: input.kind || "individual" }),
+      cache: "no-store",
+    }
+  );
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const message =
+      data && typeof data === "object" && "message" in data
+        ? String(data.message)
+        : "Whop could not start verification.";
+
+    throw new Error(`${message} (HTTP ${response.status})`);
+  }
+
+  return data as {
+    id?: string;
+    status?: string;
+    session_url?: string;
+    [key: string]: unknown;
+  };
+}
+
+export async function listWhopVerifications(accountId: string) {
+  const response = await fetch(
+    `${getWhopBaseUrl()}/verifications?account_id=${encodeURIComponent(accountId)}`,
+    {
+      headers: { Authorization: `Bearer ${getWhopApiKey()}` },
+      cache: "no-store",
+    }
+  );
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const message =
+      data && typeof data === "object" && "message" in data
+        ? String(data.message)
+        : "Whop could not load verification status.";
+
+    throw new Error(`${message} (HTTP ${response.status})`);
+  }
+
+  return data as { data?: Array<Record<string, unknown>> };
+}

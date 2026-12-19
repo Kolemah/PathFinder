@@ -260,7 +260,7 @@ export default function PayInvoicePage() {
           <p>
             {isExpired
               ? "This invoice has passed its due date. Please contact the sender for a new invoice."
-              : "You will be redirected to Flutterwave hosted checkout to complete this payment securely."}
+              : "You will be redirected to Whop hosted checkout to complete this payment securely."}
           </p>
         </div>
       </div>

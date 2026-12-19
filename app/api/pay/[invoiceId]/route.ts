@@ -1,8 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import {
-  createFlutterwaveCheckout,
-  isInvoicePayable,
-} from "@/lib/flutterwave";
+import { createWhopCheckout } from "@/lib/whop";
+import { getAppUrl } from "@/lib/email";
+import { isInvoicePayable } from "@/lib/flutterwave";
 
 function invoiceResponse(invoice: {
   id: string;
@@ -17,6 +16,8 @@ function invoiceResponse(invoice: {
   paymentReference: string | null;
   paymentStatus: string;
   checkoutProvider: string | null;
+  whopCheckoutId: string | null;
+  whopCheckoutUrl: string | null;
   platformFeeRate: number;
   platformFeeUsd: number;
   netAmountUsd: number;
@@ -49,6 +50,8 @@ function invoiceResponse(invoice: {
     paymentReference: invoice.paymentReference,
     paymentStatus: invoice.paymentStatus,
     checkoutProvider: invoice.checkoutProvider,
+    whopCheckoutId: invoice.whopCheckoutId,
+    whopCheckoutUrl: invoice.whopCheckoutUrl,
     platformFeeRate: invoice.platformFeeRate,
     platformFeeUsd: invoice.platformFeeUsd,
     netAmountUsd: invoice.netAmountUsd,
@@ -110,6 +113,7 @@ export async function POST(
           id: true,
           name: true,
           email: true,
+          whopAccountId: true,
         },
       },
     },
@@ -135,15 +139,52 @@ export async function POST(
   }
 
   try {
-    const checkout = await createFlutterwaveCheckout(invoice);
+    if (!invoice.user.whopAccountId) {
+      return Response.json(
+        { error: "This account is not connected to Whop yet." },
+        { status: 409 }
+      );
+    }
+
+    if (invoice.whopCheckoutUrl) {
+      return Response.json({
+        message: "Whop checkout already exists",
+        checkoutUrl: invoice.whopCheckoutUrl,
+      });
+    }
+
+    const platformFeeAmount = Number(
+      (invoice.amount * invoice.platformFeeRate).toFixed(2)
+    );
+    const checkout = await createWhopCheckout({
+      accountId: invoice.user.whopAccountId,
+      amount: invoice.amount,
+      currency: invoice.currency,
+      description: invoice.description,
+      invoiceId: invoice.id,
+      redirectUrl: `${getAppUrl()}/pay/${invoice.id}?payment=success`,
+      applicationFeeAmount:
+        platformFeeAmount > 0 && platformFeeAmount < invoice.amount
+          ? platformFeeAmount
+          : undefined,
+    });
+
+    await prisma.invoice.update({
+      where: { id: invoice.id },
+      data: {
+        checkoutProvider: "Whop",
+        whopCheckoutId: checkout.id,
+        whopCheckoutUrl: checkout.purchase_url,
+        paymentStatus: "Pending",
+      },
+    });
 
     return Response.json({
-      message: "Flutterwave checkout created",
-      checkoutUrl: checkout.checkoutUrl,
-      txRef: checkout.txRef,
+      message: "Whop checkout created",
+      checkoutUrl: checkout.purchase_url,
     });
   } catch (error) {
-    console.log("CREATE FLUTTERWAVE CHECKOUT ERROR:", error);
+    console.log("CREATE WHOP CHECKOUT ERROR:", error);
 
     return Response.json(
       {

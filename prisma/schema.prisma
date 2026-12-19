@@ -20,6 +20,8 @@ model User {
   accountStatus String @default("Active")
   whopAccountId String? @unique
   whopOnboardingStatus String @default("NOT_STARTED")
+  whopVerificationId String? @unique
+  whopVerificationStatus String @default("NOT_STARTED")
   createdAt DateTime @default(now())
 
   invoices     Invoice[]
@@ -81,6 +83,9 @@ model Invoice {
   paymentReference String?
   paymentStatus    String    @default("Unpaid")
   checkoutProvider String?
+  whopCheckoutId   String?   @unique
+  whopCheckoutUrl  String?
+  whopPaymentId    String?   @unique
   platformFeeRate  Float     @default(0.1)
   platformFeeUsd   Float     @default(0)
   netAmountUsd     Float     @default(0)
