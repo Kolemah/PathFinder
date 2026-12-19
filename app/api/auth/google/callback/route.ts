@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { setSessionCookie } from "@/lib/session";
 import { isTerminatedAccount } from "@/lib/account-status";
+import { ensureWhopSubaccount } from "@/lib/whop";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
@@ -116,6 +117,16 @@ export async function GET(req: Request) {
 
   if (isTerminatedAccount(user.accountStatus)) {
     return NextResponse.redirect(new URL("/login?account=terminated", req.url));
+  }
+
+  try {
+    await ensureWhopSubaccount({
+      userId: user.id,
+      email: googleUser.email,
+      name: googleUser.name || googleUser.email,
+    });
+  } catch (error) {
+    console.log("GOOGLE WHOP ACCOUNT ERROR:", error);
   }
 
   const response = NextResponse.redirect(new URL("/dashboard", req.url));

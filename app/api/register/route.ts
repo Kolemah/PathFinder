@@ -3,6 +3,7 @@ import { setSessionCookie } from "@/lib/session";
 import { getAppUrl, sendEmail } from "@/lib/email";
 import { welcomeEmailTemplate } from "@/lib/email-templates";
 import { createEmailToken, tokenExpiry } from "@/lib/email-tokens";
+import { ensureWhopSubaccount } from "@/lib/whop";
 import {
   passwordPolicyMessage,
   validatePasswordPolicy,
@@ -60,6 +61,12 @@ export async function POST(req: Request) {
         emailVerified: true,
         accountStatus: true,
       },
+    });
+
+    await ensureWhopSubaccount({
+      userId: user.id,
+      email: user.email,
+      name: user.name,
     });
 
     const verificationToken = createEmailToken();

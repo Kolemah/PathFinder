@@ -49,3 +49,52 @@ export async function createWhopSubaccount(input: {
 
   return data as { id?: string; [key: string]: unknown };
 }
+
+export async function ensureWhopSubaccount(input: {
+  userId: string;
+  email: string;
+  name: string;
+}) {
+  const { prisma } = await import("@/lib/prisma");
+  const user = await prisma.user.findUnique({
+    where: { id: input.userId },
+    select: { whopAccountId: true },
+  });
+
+  if (user?.whopAccountId) {
+    return user.whopAccountId;
+  }
+
+  await prisma.user.update({
+    where: { id: input.userId },
+    data: { whopOnboardingStatus: "CREATING" },
+  });
+
+  try {
+    const account = await createWhopSubaccount({
+      email: input.email,
+      title: input.name,
+      externalId: input.userId,
+    });
+
+    if (!account.id) {
+      throw new Error("Whop returned no account ID.");
+    }
+
+    await prisma.user.update({
+      where: { id: input.userId },
+      data: {
+        whopAccountId: account.id,
+        whopOnboardingStatus: "CREATED",
+      },
+    });
+
+    return account.id;
+  } catch (error) {
+    await prisma.user.update({
+      where: { id: input.userId },
+      data: { whopOnboardingStatus: "FAILED" },
+    });
+    throw error;
+  }
+}
