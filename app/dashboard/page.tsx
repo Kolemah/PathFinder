@@ -31,11 +31,20 @@ useEffect(() => {
   async function loadKycStatus() {
     if (!currentUser) return;
 
-    const res = await fetch(`/api/kyc?userId=${currentUser.id}`);
+    const res = await fetch("/api/whop/verification");
     const data = await res.json();
 
     if (res.ok) {
-      setKycStatus(data.verification?.status || "Not Submitted");
+      const status = String(data.verification?.status || "NOT_STARTED").toUpperCase();
+      setKycStatus(
+        status === "APPROVED"
+          ? "Verified"
+          : status === "PENDING" || status === "ACTION_REQUIRED"
+          ? "Pending"
+          : status === "REJECTED"
+          ? "Rejected"
+          : "Not Submitted"
+      );
     }
   }
 
@@ -140,7 +149,7 @@ const dashboardChartData = [
                     : "Complete your KYC"}
                 </h2>
                 <p className="empty-copy">
-                  You can use PathPayX now, but payouts stay locked until Smile ID
+                  You can use PathPayX now, but payouts stay locked until Whop
                   verification is completed.
                 </p>
               </div>

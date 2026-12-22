@@ -135,7 +135,7 @@ model Notification {
 
 model KycVerification {
   id             String    @id @default(cuid())
-  provider       String    @default("Smile ID")
+  provider       String    @default("Whop")
   status         String    @default("Not Submitted")
   legalName      String
   dateOfBirth    String

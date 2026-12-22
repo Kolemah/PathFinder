@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { createWhopCheckout } from "@/lib/whop";
 import { getAppUrl } from "@/lib/email";
-import { isInvoicePayable } from "@/lib/flutterwave";
+import { isInvoicePayable } from "@/lib/invoice-payment";
 
 function invoiceResponse(invoice: {
   id: string;

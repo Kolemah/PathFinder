@@ -256,7 +256,7 @@ export default function HomePage() {
               <Globe2 size={20} /> Receive client payments across the world
             </li>
             <li>
-              <ShieldCheck size={20} /> Smile ID-ready seller verification
+              <ShieldCheck size={20} /> Whop seller verification and liveness checks
             </li>
           </ul>
         </section>

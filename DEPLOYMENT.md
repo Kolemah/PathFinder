@@ -28,11 +28,10 @@ GOOGLE_REDIRECT_URI="https://yourdomain.com/api/auth/google/callback"
 
 EXCHANGE_RATE_API_KEY=""
 CRON_SECRET="replace-with-a-long-random-secret"
-
-SMILE_PARTNER_ID=""
-SMILE_WEB_TOKEN_URL=""
-SMILE_PRODUCT=""
-SMILE_WEBHOOK_SECRET=""
+WHOP_ENVIRONMENT="production"
+WHOP_API_KEY=""
+WHOP_PARENT_ACCOUNT_ID=""
+WHOP_WEBHOOK_SECRET=""
 ```
 
 Use the same Postgres URL for `DATABASE_URL` and `DIRECT_URL` unless your database provider gives you separate pooled and direct URLs.
