@@ -53,27 +53,27 @@ export default function KycPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Whop Verification" />
+      <PageHeader title="Verification" />
 
       <div className="kyc-layout">
         <Card>
           <div className="kyc-heading">
             <div>
               <span className="metric-label">Payment verification</span>
-              <h2>Whop identity verification</h2>
+              <h2>Identity verification</h2>
             </div>
             <span className="kyc-status kyc-status-pending">
               {whopVerification?.status || "Not started"}
             </span>
           </div>
           <p className="metric-note">
-            PathPayX uses Whop to verify identity and protect payment and payout activity.
-            Whop hosts the secure ID and liveness check.
+            Complete a secure identity and liveness check to protect your payment
+            and payout activity.
           </p>
           {whopVerification?.status !== "APPROVED" && (
             <div className="kyc-actions">
               <Button onClick={startWhopVerification} disabled={startingWhopVerification}>
-                {startingWhopVerification ? "Opening verification..." : "Start Whop verification"}
+                {startingWhopVerification ? "Opening verification..." : "Begin verification"}
               </Button>
             </div>
           )}
