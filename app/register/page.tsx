@@ -33,6 +33,7 @@ export default function RegisterPage() {
     const code = new URLSearchParams(window.location.search).get("ref") || "";
     if (code) {
       setReferralCode(code);
+      document.cookie = `pathpayx_referral=${encodeURIComponent(code)}; max-age=1800; path=/; samesite=lax`;
       fetch("/api/partners/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) }).catch(() => undefined);
     }
   }, []);

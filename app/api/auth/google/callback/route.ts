@@ -36,6 +36,7 @@ export async function GET(req: Request) {
   const state = searchParams.get("state");
   const cookieStore = await cookies();
   const storedState = cookieStore.get(GOOGLE_STATE_COOKIE)?.value;
+  const referralCode = cookieStore.get("pathpayx_referral")?.value;
 
   if (!code || !state || state !== storedState) {
     return NextResponse.redirect(new URL("/login", req.url));
@@ -84,6 +85,7 @@ export async function GET(req: Request) {
       email: googleUser.email,
     },
     select: {
+      id: true,
       accountStatus: true,
     },
   });
@@ -91,6 +93,10 @@ export async function GET(req: Request) {
   if (isTerminatedAccount(existingUser?.accountStatus)) {
     return NextResponse.redirect(new URL("/login?account=terminated", req.url));
   }
+
+  const partner = !existingUser && referralCode
+    ? await prisma.partnerReferral.findUnique({ where: { code: decodeURIComponent(referralCode), active: true } })
+    : null;
 
   const user = await prisma.user.upsert({
     where: {
@@ -108,12 +114,20 @@ export async function GET(req: Request) {
       photo: googleUser.picture || "",
       password: randomPassword,
       emailVerified: true,
+      referredByPartnerId: partner?.id,
     },
     select: {
       id: true,
       accountStatus: true,
     },
   });
+
+  if (partner) {
+    await prisma.partnerReferral.update({
+      where: { id: partner.id },
+      data: { conversions: { increment: 1 } },
+    });
+  }
 
   if (isTerminatedAccount(user.accountStatus)) {
     return NextResponse.redirect(new URL("/login?account=terminated", req.url));
@@ -133,6 +147,12 @@ export async function GET(req: Request) {
   setSessionCookie(response, user.id);
   response.cookies.set({
     name: GOOGLE_STATE_COOKIE,
+    value: "",
+    maxAge: 0,
+    path: "/",
+  });
+  response.cookies.set({
+    name: "pathpayx_referral",
     value: "",
     maxAge: 0,
     path: "/",
