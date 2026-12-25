@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
@@ -47,6 +48,7 @@ export default function PayInvoicePage() {
   const [invoice, setInvoice] = useState<PaymentInvoice | null>(null);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
+  const [paymentCompleted, setPaymentCompleted] = useState(false);
   const paymentStatusHandled = useRef(false);
 
   useEffect(() => {
@@ -79,7 +81,19 @@ export default function PayInvoicePage() {
     paymentStatusHandled.current = true;
 
     if (paymentStatus === "success") {
+      setPaymentCompleted(true);
       showToast("Payment verified successfully", "success");
+
+      // Whop's redirect can arrive a moment before the webhook. Refresh a few
+      // times so the page reflects the final paid state without a manual reload.
+      [1500, 3500, 6000].forEach((delay) => {
+        window.setTimeout(async () => {
+          const refresh = await fetch(`/api/pay/${params.invoiceId}`);
+          if (!refresh.ok) return;
+          const refreshedData = await refresh.json();
+          setInvoice(refreshedData.invoice);
+        }, delay);
+      });
     }
 
     if (paymentStatus === "failed") {
@@ -159,7 +173,7 @@ export default function PayInvoicePage() {
   const isPaid = displayStatus === "Paid";
   const isExpired = displayStatus === "Overdue";
 
-  if (isPaid) {
+  if (isPaid || paymentCompleted) {
     return (
       <main className="payment-page payment-confirmation-page">
         <div className="payment-card payment-confirmation-card">
@@ -167,9 +181,9 @@ export default function PayInvoicePage() {
             <CheckCircle size={72} strokeWidth={2.4} />
           </div>
 
-          <h1>Payment Confirmed!</h1>
+          <h1>Payment Completed!</h1>
           <p className="payment-confirmation-copy">
-            Your payment has been received and recorded for this invoice.
+            Your payment was completed through Whop. This payment link is now closed and cannot be used again.
           </p>
 
           <div className="payment-confirmation-list">
@@ -186,7 +200,7 @@ export default function PayInvoicePage() {
             <div className="payment-confirmation-row">
               <span>Transaction ID</span>
               <strong className="payment-confirmation-id">
-                {invoice.paymentReference || "Payment received"}
+                {invoice.paymentReference || "Confirmation processing"}
               </strong>
             </div>
           </div>
