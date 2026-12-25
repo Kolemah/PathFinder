@@ -31,6 +31,17 @@ export default function CustomersPage() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
+  function exportCsv() {
+    const rows = [["Name", "Email", "Country", "State", "Invoices"], ...customers.map((customer) => [customer.name, customer.email, customer.country, customer.state, String(customer.invoices.length)])];
+    const csv = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "pathpayx-customers.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   useEffect(() => {
     async function loadCustomers() {
       if (!currentUser) return;
@@ -120,6 +131,7 @@ export default function CustomersPage() {
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
+        <button className="customer-view-link" type="button" onClick={exportCsv}>Export CSV</button>
       </div>
 
       {loading ? (

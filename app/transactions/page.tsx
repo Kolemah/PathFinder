@@ -25,6 +25,17 @@ export default function TransactionsPage() {
     return matchesSearch && matchesType;
   });
 
+  function exportCsv() {
+    const rows = [["Type", "Amount"], ...filteredTransactions.map((transaction) => [transaction.type, String(transaction.amount)])];
+    const csv = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "pathpayx-transactions.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="page">
       <PageHeader title="Transactions" />
@@ -44,6 +55,7 @@ export default function TransactionsPage() {
           <option value="Credit">Credits</option>
           <option value="Debit">Debits</option>
         </select>
+        <button className="customer-view-link" type="button" onClick={exportCsv}>Export CSV</button>
       </div>
 
       <Card>
