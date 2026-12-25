@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
 
-    const { name, email, password } = body;
+    const { name, email, password, referralCode } = body;
 
     if (!name || !email || !password) {
       return Response.json(
@@ -43,12 +43,16 @@ export async function POST(req: Request) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
+    const partner = referralCode
+      ? await prisma.partnerReferral.findUnique({ where: { code: String(referralCode), active: true } })
+      : null;
 
     const user = await prisma.user.create({
       data: {
         name,
         email,
         password: hashedPassword,
+        referredByPartnerId: partner?.id,
       },
       select: {
         id: true,
@@ -68,6 +72,13 @@ export async function POST(req: Request) {
       email: user.email,
       name: user.name,
     });
+
+    if (partner) {
+      await prisma.partnerReferral.update({
+        where: { id: partner.id },
+        data: { conversions: { increment: 1 } },
+      });
+    }
 
     const verificationToken = createEmailToken();
     await prisma.emailVerificationToken.create({

@@ -1,6 +1,7 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -24,8 +25,17 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [referralCode, setReferralCode] = useState("");
   const passwordChecks = getPasswordChecks(password);
   const passwordStrength = Object.values(passwordChecks).filter(Boolean).length;
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("ref") || "";
+    if (code) {
+      setReferralCode(code);
+      fetch("/api/partners/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) }).catch(() => undefined);
+    }
+  }, []);
 
   async function handleRegister() {
     try {
@@ -55,6 +65,7 @@ export default function RegisterPage() {
           name: `${firstName} ${lastName}`,
           email,
           password,
+          referralCode,
         }),
       });
 

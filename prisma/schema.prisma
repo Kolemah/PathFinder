@@ -32,6 +32,26 @@ model User {
   kycVerification KycVerification?
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
+  referralLinks PartnerReferral[]
+  referredByPartnerId String?
+  referredByPartner PartnerReferral? @relation("PartnerReferredUsers", fields: [referredByPartnerId], references: [id])
+}
+
+model PartnerReferral {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  label          String   @default("Partner link")
+  clicks         Int      @default(0)
+  conversions    Int      @default(0)
+  earnings       Float    @default(0)
+  commissionRate Float    @default(0.1)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  ownerId String
+  owner   User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  referredUsers User[] @relation("PartnerReferredUsers")
 }
 
 model EmailVerificationToken {
