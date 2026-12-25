@@ -17,15 +17,29 @@ import {
   Settings,
   LogOut,
   ShieldCheck,
+  CreditCard,
+  Link2,
+  Package,
+  AlertTriangle,
+  Plug,
+  Receipt,
+  Handshake,
 } from "lucide-react";
 import { useAppContext } from "../context/AppContext";
 
 const links = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Wallet", href: "/wallet", icon: Wallet },
+  { name: "Home", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Balance", href: "/wallet", icon: Wallet },
+  { name: "Payments", href: "/payments", icon: CreditCard },
+  { name: "Customers", href: "/customers", icon: Users },
+  { name: "Products", href: "/products", icon: Package },
+  { name: "Payment Links", href: "/payment-links", icon: Link2 },
+  { name: "Resolution Center", href: "/resolution-center", icon: AlertTriangle },
+  { name: "Connect", href: "/connect", icon: Plug },
+  { name: "Billing", href: "/billing", icon: Receipt },
+  { name: "Partners", href: "/partners", icon: Handshake },
   { name: "Transactions", href: "/transactions", icon: ArrowLeftRight },
   { name: "Invoices", href: "/invoices", icon: FileText },
-  { name: "Customers", href: "/customers", icon: Users },
   { name: "Analytics", href: "/analytics", icon: BarChart3 },
   { name: "Settings", href: "/settings", icon: Settings },
 ];

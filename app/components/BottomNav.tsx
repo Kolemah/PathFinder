@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Wallet, ArrowLeftRight, Users, Settings } from "lucide-react";
+import { Home, Wallet, CreditCard, Users, Settings } from "lucide-react";
 
 const links = [
   { name: "Home", href: "/dashboard", icon: Home },
-  { name: "Wallet", href: "/wallet", icon: Wallet },
-  { name: "Transactions", href: "/transactions", icon: ArrowLeftRight },
+  { name: "Balance", href: "/wallet", icon: Wallet },
+  { name: "Payments", href: "/payments", icon: CreditCard },
   { name: "Customers", href: "/customers", icon: Users },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
