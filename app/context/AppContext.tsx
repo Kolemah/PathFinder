@@ -69,6 +69,9 @@ type LoggedInUser = {
   darkMode?: boolean;
   emailVerified?: boolean;
   accountStatus?: string;
+  whopAccountId?: string;
+  whopOnboardingStatus?: string;
+  whopVerificationStatus?: string;
 };
 
 type AppContextType = {

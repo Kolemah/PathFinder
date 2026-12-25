@@ -9,15 +9,39 @@ import { formatCurrency } from "@/lib/wallet";
 export default function PaymentsPage() {
   const { invoices } = useAppContext();
   const [filter, setFilter] = useState("All");
+  const [search, setSearch] = useState("");
   const payments = useMemo(
     () =>
-      invoices.filter((invoice) =>
-        filter === "All" ? invoice.status === "Paid" : invoice.paymentStatus === filter
-      ),
-    [invoices, filter]
+      invoices.filter((invoice) => {
+        const haystack = `${invoice.name} ${invoice.gmail} ${invoice.description} ${invoice.paymentReference || ""}`.toLowerCase();
+        const matchesSearch = haystack.includes(search.toLowerCase());
+        const matchesFilter = filter === "All"
+          ? true
+          : filter === "Succeeded"
+            ? invoice.status === "Paid"
+            : filter === "Pending"
+              ? invoice.status !== "Paid"
+              : invoice.paymentStatus === filter;
+        return matchesSearch && matchesFilter;
+      }),
+    [invoices, filter, search]
   );
   const succeeded = invoices.filter((invoice) => invoice.status === "Paid").length;
   const pending = invoices.filter((invoice) => invoice.status !== "Paid").length;
+
+  function exportCsv() {
+    const rows = [
+      ["Customer", "Email", "Description", "Amount", "Currency", "Status", "Created"],
+      ...payments.map((invoice) => [invoice.name, invoice.gmail, invoice.description, String(invoice.amount), invoice.currency, invoice.status, invoice.createdAt || ""]),
+    ];
+    const csv = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "pathpayx-payments.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <div className="page">
@@ -30,8 +54,12 @@ export default function PaymentsPage() {
       <Card>
         <div className="invoice-history-header">
           <h2 className="panel-title">Payment activity</h2>
+          <button className="customer-view-link" type="button" onClick={exportCsv}>Export CSV</button>
+        </div>
+        <div className="filter-bar customer-filter-bar">
+          <input placeholder="Search payments..." value={search} onChange={(event) => setSearch(event.target.value)} />
           <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-            <option>All</option><option>Pending Clearance</option><option>Completed</option>
+            <option>All</option><option>Succeeded</option><option>Pending</option><option>Completed</option><option>Pending Clearance</option>
           </select>
         </div>
         {payments.length === 0 ? <p className="empty-copy">Payments will appear here after a client completes a Whop checkout.</p> : (

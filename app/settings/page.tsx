@@ -6,6 +6,7 @@ import PageHeader from "../components/PageHeader";
 import Card from "../components/card";
 import Button from "../components/button";
 import { useAppContext } from "../context/AppContext";
+import Link from "next/link";
 
 export default function SettingsPage() {
   const { profile, setProfile, saveProfile, showToast } = useAppContext();
@@ -28,6 +29,11 @@ export default function SettingsPage() {
       <PageHeader title="Settings" />
 
       <div className="settings-panel">
+        <Card>
+          <h2>Account & verification</h2>
+          <p className="empty-copy">Manage your PathPayX profile here. Payment and identity verification are powered by your connected Whop account.</p>
+          <Link className="customer-view-link" href="/kyc">Open verification</Link>
+        </Card>
         <Card>
           <h2>Profile Settings</h2>
 
