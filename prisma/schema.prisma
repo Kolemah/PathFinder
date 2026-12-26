@@ -32,9 +32,68 @@ model User {
   kycVerification KycVerification?
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
+  accountSettings AccountSettings?
+  payoutDestinations PayoutDestination[]
+  teamInvitations TeamInvitation[]
   referralLinks PartnerReferral[]
   referredByPartnerId String?
   referredByPartner PartnerReferral? @relation("PartnerReferredUsers", fields: [referredByPartnerId], references: [id])
+}
+
+model AccountSettings {
+  id String @id @default(cuid())
+  userId String @unique
+  phone String @default("")
+  country String @default("Nigeria")
+  businessName String @default("")
+  supportEmail String @default("")
+  supportUrl String @default("")
+  returnUrl String @default("")
+  checkoutFeePreference String @default("platform")
+  adaptivePricing Boolean @default(true)
+  emailPaymentReceipt Boolean @default(true)
+  emailRefundReceipt Boolean @default(true)
+  showInvoiceHistory Boolean @default(true)
+  allowPaymentMethodUpdates Boolean @default(false)
+  allowCancellation Boolean @default(true)
+  cancellationTiming String @default("period_end")
+  requireCancellationReason Boolean @default(false)
+  allowPlanChanges Boolean @default(false)
+  brandColor String @default("#eef0fb")
+  accentColor String @default("#5266eb")
+  checkoutSuccessMessage String @default("")
+  connectOnboardingHeadline String @default("")
+  logoUrl String @default("")
+  enabledPaymentMethods String @default("card,bank_transfer,opay,crypto")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PayoutDestination {
+  id String @id @default(cuid())
+  userId String
+  name String
+  type String
+  details String
+  currency String @default("USD")
+  approved Boolean @default(false)
+  isDefault Boolean @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TeamInvitation {
+  id String @id @default(cuid())
+  ownerId String
+  email String
+  role String @default("Viewer")
+  status String @default("Pending")
+  createdAt DateTime @default(now())
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 }
 
 model PartnerReferral {
