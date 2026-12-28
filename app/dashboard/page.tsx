@@ -17,8 +17,6 @@ const {
   transactions,
   invoices,
   addNotification,
-  saveBalance,
-  createTransaction,
   markInvoicePaid,
 renewExpiredInvoice,
 darkMode,
@@ -212,39 +210,6 @@ const dashboardChartData = [
               ).length
             }
           </p>
-        </Card>
-      </div>
-
-      {/* WALLET */}
-      <div className="dashboard-wallet">
-        <Card>
-          <h3 style={{ color: "#64748b" }}>
-            Wallet Balance
-          </h3>
-
-          <p
-            style={{
-              fontSize: 34,
-              fontWeight: "bold",
-            }}
-          >
-            {formatNaira(Number(balance))}
-          </p>
-
-          <div style={{ marginTop: 20 }}>
-            <Button
-              onClick={async () => {
-                await saveBalance(balance + 1000);
-                await createTransaction("Test Naira Credit", 1000);
-                addNotification("Wallet funded +₦1,000", "success", {
-                  href: "/wallet",
-                  notificationType: "wallet",
-                });
-              }}
-            >
-              Add Test ₦1,000
-            </Button>
-          </div>
         </Card>
       </div>
 
