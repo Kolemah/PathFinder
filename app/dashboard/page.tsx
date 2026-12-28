@@ -146,10 +146,6 @@ const dashboardChartData = [
                     ? "KYC verification is pending"
                     : "Complete your KYC"}
                 </h2>
-                <p className="empty-copy">
-                  You can use PathPayX now, but payouts stay locked until Whop
-                  verification is completed.
-                </p>
               </div>
 
               <Link href="/kyc" className="customer-view-link">
