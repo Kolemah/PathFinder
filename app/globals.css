@@ -2889,6 +2889,28 @@ padding-bottom:92px;
 .amount-negative { color: #b91c1c !important; font-weight: 700; }
 @media (max-width: 720px) { .balance-overview-heading, .balance-activity-header { align-items: stretch; flex-direction: column; } .balance-currency-grid, .balance-month-grid { grid-template-columns: 1fr; } }
 
+.payment-metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.payment-metric { padding: 20px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; }
+.payment-metric span, .payment-metric small { display: block; color: #64748b; }
+.payment-metric strong { display: block; margin: 10px 0 4px; color: #0f172a; font-size: 28px; }
+.payments-header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.payments-filters { display: grid; grid-template-columns: minmax(220px, 1fr) repeat(3, minmax(130px, auto)); gap: 10px; margin: 20px 0; }
+.payments-filters input, .payments-filters select { min-height: 42px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #0f172a; }
+.payments-table-wrap { overflow-x: auto; }
+.payments-table { width: 100%; min-width: 900px; border-collapse: collapse; }
+.payments-table th, .payments-table td { padding: 15px 12px; border-bottom: 1px solid #eef2f7; text-align: left; vertical-align: middle; }
+.payments-table th { color: #64748b; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.payments-table td { color: #334155; font-size: 14px; }
+.payments-table td small { display: block; margin-top: 4px; color: #64748b; }
+.payment-amount-link { color: #0f172a; font-weight: 800; text-decoration: none; }
+.payment-status { display: inline-block; padding: 5px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+.payment-status-paid { background: #dcfce7; color: #166534; }
+.payment-status-pending { background: #fef3c7; color: #92400e; }
+.payment-status-overdue { background: #fee2e2; color: #991b1b; }
+.payments-footer { padding-top: 16px; color: #64748b; font-size: 13px; }
+@media (max-width: 900px) { .payment-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .payments-filters { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .payment-metric-grid { grid-template-columns: 1fr; } .payments-filters { grid-template-columns: 1fr; } .payments-header { flex-direction: column; } }
+
 .settings-form {
   margin-top: 20px;
 }
