@@ -2849,6 +2849,46 @@ padding-bottom:92px;
   color: #2563eb;
 }
 
+.balance-page { gap: 24px; }
+.balance-overview { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 30px; box-shadow: 0 10px 30px rgba(15, 23, 42, .04); }
+.balance-overview-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.balance-eyebrow { color: #64748b; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.balance-overview h1 { margin: 8px 0 4px; color: #0f172a; font-size: clamp(38px, 5vw, 58px); letter-spacing: -.04em; }
+.balance-overview p { margin: 0; color: #64748b; }
+.balance-alert { display: flex; gap: 10px; align-items: center; margin-top: 22px; padding: 14px 16px; border-radius: 10px; background: #fff1f2; color: #9f1239; }
+.balance-alert-neutral { background: #eff6ff; color: #1d4ed8; }
+.balance-alert span { color: inherit; opacity: .85; }
+.balance-currency-grid, .balance-month-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.balance-currency-grid .card { padding: 24px; }
+.balance-currency-head { display: flex; gap: 12px; align-items: center; }
+.balance-currency-head strong, .balance-currency-head small { display: block; }
+.balance-currency-head small { margin-top: 3px; color: #64748b; }
+.currency-badge { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #dcfce7; color: #15803d; font-size: 22px; font-weight: 800; }
+.currency-badge-usd { background: #dbeafe; color: #1d4ed8; }
+.balance-currency-grid h2 { margin: 24px 0 18px; color: #0f172a; font-size: 30px; }
+.balance-currency-meta { display: flex; justify-content: space-between; padding-top: 12px; margin-top: 12px; border-top: 1px solid #eef2f7; color: #64748b; }
+.balance-currency-meta strong { color: #0f172a; }
+.balance-rate-note { display: block; margin-top: 16px; color: #64748b; }
+.balance-month-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.balance-month-grid .card { padding: 20px; }
+.balance-month-grid span, .balance-month-grid small { display: block; color: #64748b; }
+.balance-month-grid strong { display: block; margin: 10px 0 4px; color: #0f172a; font-size: 25px; }
+.balance-activity-header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.balance-tabs { display: flex; gap: 22px; margin: 22px 0 0; border-bottom: 1px solid #e2e8f0; }
+.balance-tab { padding: 12px 2px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #64748b; cursor: pointer; font-weight: 700; }
+.balance-tab.active { border-bottom-color: #2563eb; color: #2563eb; }
+.balance-table-wrap { overflow-x: auto; }
+.balance-table { width: 100%; margin-top: 8px; border-collapse: collapse; min-width: 700px; }
+.balance-table th, .balance-table td { padding: 16px 12px; border-bottom: 1px solid #eef2f7; text-align: left; }
+.balance-table th { color: #64748b; font-size: 13px; font-weight: 700; }
+.balance-table td { color: #334155; }
+.balance-type { padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.balance-type.credit { background: #dcfce7; color: #166534; }
+.balance-type.debit { background: #fee2e2; color: #991b1b; }
+.amount-positive { color: #15803d !important; font-weight: 700; }
+.amount-negative { color: #b91c1c !important; font-weight: 700; }
+@media (max-width: 720px) { .balance-overview-heading, .balance-activity-header { align-items: stretch; flex-direction: column; } .balance-currency-grid, .balance-month-grid { grid-template-columns: 1fr; } }
+
 .settings-form {
   margin-top: 20px;
 }

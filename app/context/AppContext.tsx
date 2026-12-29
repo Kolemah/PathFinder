@@ -8,6 +8,7 @@ type Transaction = {
   id: string | number;
   type: string;
   amount: number;
+  createdAt?: string;
 };
 
 type Invoice = {

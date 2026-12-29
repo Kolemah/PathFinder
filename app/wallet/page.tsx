@@ -5,241 +5,60 @@ import { useAppContext } from "../context/AppContext";
 import PageHeader from "../components/PageHeader";
 import Card from "../components/card";
 import Button from "../components/button";
-import {
-  PAYMENT_STATUS_PENDING_CLEARANCE,
-  USD_TO_NGN_RATE,
-  formatNaira,
-} from "@/lib/wallet";
+import { PAYMENT_STATUS_PENDING_CLEARANCE, USD_TO_NGN_RATE, formatNaira } from "@/lib/wallet";
 
 export default function WalletPage() {
-  const {
-    balance,
-    invoices,
-    transactions,
-    currentUser,
-    refreshUserData,
-    addNotification,
-  } = useAppContext();
+  const { balance, invoices, transactions, currentUser, refreshUserData, addNotification } = useAppContext();
   const [exchangeRate, setExchangeRate] = useState(USD_TO_NGN_RATE);
-  const [exchangeRateSource, setExchangeRateSource] = useState("Fallback");
+  const [exchangeRateSource, setExchangeRateSource] = useState("Fallback rate");
   const [exchangeRateUpdatedAt, setExchangeRateUpdatedAt] = useState("");
   const [requestingPayout, setRequestingPayout] = useState(false);
+  const [activityTab, setActivityTab] = useState("all");
 
   useEffect(() => {
-    let isMounted = true;
-
-    async function loadExchangeRate() {
-      try {
-        const res = await fetch("/api/exchange-rate");
-        const data = await res.json();
-
-        if (!isMounted || !res.ok) return;
-
-        setExchangeRate(Number(data.rate || USD_TO_NGN_RATE));
-        setExchangeRateSource(data.isLive ? data.source : "Fallback rate");
-        setExchangeRateUpdatedAt(data.lastUpdated || "");
-      } catch (error) {
-        console.log("LOAD EXCHANGE RATE ERROR:", error);
-      }
-    }
-
-    loadExchangeRate();
-
-    return () => {
-      isMounted = false;
-    };
+    fetch("/api/exchange-rate").then((res) => res.json()).then((data) => {
+      if (data.rate) setExchangeRate(Number(data.rate));
+      setExchangeRateSource(data.isLive ? data.source : "Fallback rate");
+      setExchangeRateUpdatedAt(data.lastUpdated || "");
+    }).catch(() => undefined);
   }, []);
 
-  const pendingClearanceInvoices = invoices.filter(
-    (invoice) =>
-      invoice.status === "Paid" &&
-      invoice.paymentStatus === PAYMENT_STATUS_PENDING_CLEARANCE
-  );
-
-  const pendingNetNgn = pendingClearanceInvoices.reduce((total, invoice) => {
-    return total + Number(invoice.netAmountNgn || 0);
-  }, 0);
-
-  const totalPayouts = transactions
-    .filter((transaction) => transaction.type.toLowerCase().includes("payout"))
-    .reduce((total, transaction) => total + Number(transaction.amount), 0);
-
-  const recentWalletActivity = transactions.slice(0, 8);
-  const accountRestricted = currentUser?.accountStatus === "Restricted";
+  const pending = invoices.filter((invoice) => invoice.status === "Paid" && invoice.paymentStatus === PAYMENT_STATUS_PENDING_CLEARANCE);
+  const pendingNgn = pending.reduce((sum, invoice) => sum + Number(invoice.netAmountNgn || 0), 0);
+  const collections = invoices.filter((invoice) => invoice.status === "Paid").reduce((sum, invoice) => sum + Number(invoice.netAmountNgn || 0), 0);
+  const payouts = transactions.filter((transaction) => transaction.type.toLowerCase().includes("payout"));
+  const totalPayouts = payouts.reduce((sum, transaction) => sum + Number(transaction.amount), 0);
+  const activity = activityTab === "payouts" ? payouts : transactions;
+  const restricted = currentUser?.accountStatus === "Restricted";
 
   async function requestPayout() {
     if (!currentUser || requestingPayout) return;
-
-    if (accountRestricted) {
-      addNotification(
-        "Your account is restricted. You cannot request payouts at this time.",
-        "error",
-        {
-          href: "/wallet",
-          notificationType: "wallet",
-        }
-      );
-      return;
-    }
-
-    const payoutAmount = Number(balance);
-
-    if (payoutAmount < 10000) {
-      addNotification("Minimum payout is NGN 10,000", "error", {
-        href: "/wallet",
-        notificationType: "wallet",
-      });
-      return;
-    }
-
+    if (restricted) { addNotification("Your account is restricted. Payouts are unavailable.", "error", { href: "/wallet", notificationType: "wallet" }); return; }
+    if (Number(balance) < 10000) { addNotification("Minimum payout is NGN 10,000", "error", { href: "/wallet", notificationType: "wallet" }); return; }
     setRequestingPayout(true);
-
-    const res = await fetch("/api/payouts", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        userId: currentUser.id,
-        amount: payoutAmount,
-      }),
-    });
+    const res = await fetch("/api/payouts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: currentUser.id, amount: Number(balance) }) });
     const data = await res.json();
-
     setRequestingPayout(false);
-
-    if (!res.ok) {
-      addNotification(data.error || "Payout request failed", "error", {
-        href: "/wallet",
-        notificationType: "wallet",
-      });
-      return;
-    }
-
+    if (!res.ok) { addNotification(data.error || "Payout request failed", "error", { href: "/wallet", notificationType: "wallet" }); return; }
     await refreshUserData();
-    addNotification(
-      data.message || `Payout requested for ${formatNaira(payoutAmount)}`,
-      "success",
-      {
-        href: "/wallet",
-        notificationType: "wallet",
-      }
-    );
+    addNotification(data.message || "Payout requested", "success", { href: "/wallet", notificationType: "wallet" });
   }
 
-  function nextReleaseDate() {
-    const nextInvoice = pendingClearanceInvoices
-      .filter((invoice) => invoice.paymentAvailableAt)
-      .sort(
-        (firstInvoice, secondInvoice) =>
-          new Date(firstInvoice.paymentAvailableAt || "").getTime() -
-          new Date(secondInvoice.paymentAvailableAt || "").getTime()
-      )[0];
+  const rateText = exchangeRateUpdatedAt ? `${exchangeRateSource} · updated ${new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(exchangeRateUpdatedAt))}` : exchangeRateSource;
+  const formatDate = (value?: string) => value ? new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(new Date(value)) : "Recent";
 
-    if (!nextInvoice?.paymentAvailableAt) return "No pending release";
+  return <div className="page balance-page">
+    <PageHeader title="Balance" />
+    <section className="balance-overview">
+      <div className="balance-overview-heading"><div><span className="balance-eyebrow">PathPayX balance</span><h1>{formatNaira(Number(balance))}</h1><p>Available balance · NGN</p></div><Button onClick={requestPayout} disabled={requestingPayout || restricted}>{restricted ? "Account restricted" : requestingPayout ? "Requesting..." : "Withdraw funds"}</Button></div>
+      {restricted && <div className="balance-alert"><strong>Payouts are paused</strong><span>Your account is restricted. Resolve the account review before requesting a withdrawal.</span></div>}
+      {!restricted && Number(balance) < 10000 && <div className="balance-alert balance-alert-neutral"><strong>Withdrawal minimum: ₦10,000</strong><span>Your cleared balance becomes withdrawable once it reaches the minimum.</span></div>}
+    </section>
 
-    return new Intl.DateTimeFormat("en", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }).format(new Date(nextInvoice.paymentAvailableAt));
-  }
+    <div className="balance-currency-grid"><Card><div className="balance-currency-head"><span className="currency-badge">₦</span><div><strong>NGN</strong><small>Nigerian naira</small></div></div><h2>{formatNaira(Number(balance))}</h2><div className="balance-currency-meta"><span>Available now</span><strong>{formatNaira(Number(balance))}</strong></div><div className="balance-currency-meta"><span>Incoming</span><strong>{formatNaira(pendingNgn)}</strong></div></Card><Card><div className="balance-currency-head"><span className="currency-badge currency-badge-usd">$</span><div><strong>USD</strong><small>US dollar equivalent</small></div></div><h2>${(Number(balance) / exchangeRate).toFixed(2)}</h2><div className="balance-currency-meta"><span>Available equivalent</span><strong>${(Number(balance) / exchangeRate).toFixed(2)}</strong></div><div className="balance-currency-meta"><span>Exchange rate</span><strong>1 USD = ₦{exchangeRate.toLocaleString()}</strong></div><small className="balance-rate-note">{rateText}</small></Card></div>
 
-  function formatTransactionAmount(type: string, amount: number) {
-    return formatNaira(amount);
-  }
+    <div className="balance-month-grid"><Card><span>Collections this month</span><strong>{formatNaira(collections)}</strong><small>Net paid invoice value</small></Card><Card><span>Pending release</span><strong>{formatNaira(pendingNgn)}</strong><small>{pending.length} payment{pending.length === 1 ? "" : "s"} awaiting clearance</small></Card><Card><span>Total withdrawals</span><strong>{formatNaira(totalPayouts)}</strong><small>Since account creation</small></Card></div>
 
-  function exchangeRateMeta() {
-    if (!exchangeRateUpdatedAt) return exchangeRateSource;
-
-    return `${exchangeRateSource} • updated ${new Intl.DateTimeFormat("en", {
-      month: "short",
-      day: "numeric",
-    }).format(new Date(exchangeRateUpdatedAt))}`;
-  }
-
-  return (
-    <div className="page">
-      <PageHeader title="Wallet" />
-
-      <div className="wallet-rate">
-        <span>Today&apos;s rate</span>
-        <strong>1 USD → {formatNaira(exchangeRate)}</strong>
-        <small>{exchangeRateMeta()}</small>
-      </div>
-
-      <div className="wallet-summary-cards">
-        <div className="wallet-stat-card wallet-stat-available">
-          <span>Available Balance</span>
-          <strong>{formatNaira(Number(balance))}</strong>
-          <p>Cleared naira balance ready for withdrawal.</p>
-          <Button
-            onClick={requestPayout}
-            disabled={requestingPayout || accountRestricted}
-          >
-            {accountRestricted
-              ? "Account restricted"
-              : requestingPayout
-                ? "Requesting..."
-                : "Request payout"}
-          </Button>
-          <small>
-            {accountRestricted
-              ? "Payout is locked until admin removes the restriction."
-              : "Minimum payout is NGN 10,000."}
-          </small>
-        </div>
-
-        <div className="wallet-stat-card wallet-stat-pending">
-          <span>Pending Balance</span>
-          <strong>{formatNaira(pendingNetNgn)}</strong>
-          <p>Estimated naira value after conversion and 10% fee.</p>
-          <small>
-            {pendingClearanceInvoices.length} paid invoice(s) pending release.
-          </small>
-        </div>
-
-        <div className="wallet-stat-card wallet-stat-payouts">
-          <span>Total Payouts</span>
-          <strong>{formatNaira(totalPayouts)}</strong>
-          <p>Total withdrawn since account creation.</p>
-          <small>{pendingClearanceInvoices.length} payment(s) pending.</small>
-        </div>
-      </div>
-
-      <div className="wallet-clearance-note">
-        <strong>Next release:</strong> {nextReleaseDate()}
-      </div>
-
-      <div className="wallet-main wallet-main-simple">
-        <Card>
-          <h2 className="panel-title">Transaction History</h2>
-
-          {recentWalletActivity.length === 0 ? (
-            <p className="empty-copy">
-              Payments, releases, and payouts will appear here.
-            </p>
-          ) : (
-            <div className="wallet-activity-list">
-              {recentWalletActivity.map((transaction) => (
-                <div key={transaction.id} className="wallet-activity-row">
-                  <div>
-                    <strong>{transaction.type}</strong>
-                    <span>Wallet transaction</span>
-                  </div>
-
-                  <strong>
-                    {formatTransactionAmount(
-                      transaction.type,
-                      Number(transaction.amount)
-                    )}
-                  </strong>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      </div>
-    </div>
-  );
+    <Card><div className="balance-activity-header"><div><h2 className="panel-title">Balance activity</h2><p className="empty-copy">Collections, releases, and withdrawals affecting your balance.</p></div><select aria-label="Activity period"><option>This month</option><option>Last month</option><option>All time</option></select></div><div className="balance-tabs"><button className={activityTab === "all" ? "balance-tab active" : "balance-tab"} type="button" onClick={() => setActivityTab("all")}>All activity</button><button className={activityTab === "payouts" ? "balance-tab active" : "balance-tab"} type="button" onClick={() => setActivityTab("payouts")}>Withdrawals</button></div>{activity.length === 0 ? <p className="empty-copy">Balance movements will appear here after a payment, release, or withdrawal.</p> : <div className="balance-table-wrap"><table className="balance-table"><thead><tr><th>Date</th><th>Description</th><th>Type</th><th>Amount</th><th>Balance after</th></tr></thead><tbody>{activity.map((transaction, index) => <tr key={transaction.id}><td>{formatDate(transaction.createdAt)}</td><td>{transaction.type}</td><td><span className={transaction.type.toLowerCase().includes("payout") ? "balance-type debit" : "balance-type credit"}>{transaction.type.toLowerCase().includes("payout") ? "Withdrawal" : "Collection"}</span></td><td className={transaction.type.toLowerCase().includes("payout") ? "amount-negative" : "amount-positive"}>{transaction.type.toLowerCase().includes("payout") ? "− " : "+ "}{formatNaira(Number(transaction.amount))}</td><td>{formatNaira(Math.max(0, Number(balance) - (index + 1) * (transaction.type.toLowerCase().includes("payout") ? Number(transaction.amount) : 0)))}</td></tr>)}</tbody></table></div>}</Card>
+  </div>;
 }
