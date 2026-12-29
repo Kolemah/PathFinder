@@ -1,29 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import PageHeader from "../components/PageHeader";
 import Card from "../components/card";
 import { useAppContext } from "../context/AppContext";
 import { getInvoiceStatus } from "@/lib/invoice-status";
+import { formatCurrency } from "@/lib/wallet";
 
-type Customer = {
-  id: string;
-  name: string;
-  email: string;
-  country: string;
-  state: string;
-  address: string;
-  zipcode: string;
-  invoices: {
-    id: string;
-    description: string;
-    amount: number;
-    currency: string;
-    status: string;
-    dueDate: string;
-  }[];
-};
+type Customer = { id: string; name: string; email: string; country: string; state: string; address: string; zipcode: string; createdAt: string; invoices: { id: string; description: string; amount: number; currency: string; status: string; dueDate: string }[] };
 
 export default function CustomersPage() {
   const { currentUser, showToast } = useAppContext();
@@ -31,198 +16,27 @@ export default function CustomersPage() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
-  function exportCsv() {
-    const rows = [["Name", "Email", "Country", "State", "Invoices"], ...customers.map((customer) => [customer.name, customer.email, customer.country, customer.state, String(customer.invoices.length)])];
-    const csv = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "pathpayx-customers.csv";
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
   useEffect(() => {
-    async function loadCustomers() {
-      if (!currentUser) return;
-
-      setLoading(true);
-
-      const res = await fetch(`/api/customers?userId=${currentUser.id}`);
+    if (!currentUser) return;
+    fetch(`/api/customers?userId=${currentUser.id}`).then(async (res) => {
       const data = await res.json();
-
-      if (!res.ok) {
-        showToast(data.error || "Failed to load customers", "error");
-        setLoading(false);
-        return;
-      }
-
-      setCustomers(data.customers);
+      if (!res.ok) showToast(data.error || "Failed to load customers", "error");
+      else setCustomers(data.customers);
       setLoading(false);
-    }
-
-    loadCustomers();
+    }).catch(() => { showToast("Failed to load customers", "error"); setLoading(false); });
   }, [currentUser, showToast]);
 
-  const filteredCustomers = useMemo(() => {
-    return customers.filter((customer) => {
-      const searchText = [
-        customer.name,
-        customer.email,
-        customer.country,
-        customer.state,
-        customer.address,
-      ]
-        .join(" ")
-        .toLowerCase();
+  const filtered = customers.filter((customer) => `${customer.name} ${customer.email} ${customer.country} ${customer.state} ${customer.address}`.toLowerCase().includes(search.toLowerCase()));
+  const paidInvoices = customers.flatMap((customer) => customer.invoices).filter((invoice) => invoice.status === "Paid");
+  const pendingInvoices = customers.flatMap((customer) => customer.invoices).filter((invoice) => getInvoiceStatus(invoice.status, invoice.dueDate) !== "Paid");
+  const revenue = paidInvoices.reduce((sum, invoice) => sum + Number(invoice.amount), 0);
 
-      return searchText.includes(search.toLowerCase());
-    });
-  }, [customers, search]);
+  function exportCsv() {
+    const rows = [["Name", "Email", "Country", "State", "Invoices", "Paid invoices", "Revenue"], ...filtered.map((customer) => { const paid = customer.invoices.filter((invoice) => invoice.status === "Paid"); return [customer.name, customer.email, customer.country, customer.state, String(customer.invoices.length), String(paid.length), String(paid.reduce((sum, invoice) => sum + Number(invoice.amount), 0))]; })];
+    const csv = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); const link = document.createElement("a"); link.href = url; link.download = "pathpayx-customers.csv"; link.click(); URL.revokeObjectURL(url);
+  }
+  const date = (value: string) => value ? new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(new Date(value)) : "—";
 
-  const totalPaid = customers.reduce((total, customer) => {
-    return (
-      total +
-      customer.invoices
-        .filter(
-          (invoice) =>
-            getInvoiceStatus(invoice.status, invoice.dueDate) === "Paid"
-        )
-        .length
-    );
-  }, 0);
-
-  const totalPending = customers.reduce((total, customer) => {
-    return (
-      total +
-      customer.invoices
-        .filter(
-          (invoice) =>
-            getInvoiceStatus(invoice.status, invoice.dueDate) === "Pending"
-        )
-        .length
-    );
-  }, 0);
-
-  return (
-    <div className="page">
-      <PageHeader title="Customers" />
-
-      <div className="summary-grid customer-summary-grid">
-        <Card>
-          <span className="metric-label">Total Customers</span>
-          <strong className="metric-value">{customers.length}</strong>
-        </Card>
-
-        <Card>
-          <span className="metric-label">Paid Invoices</span>
-          <strong className="metric-value">{totalPaid}</strong>
-        </Card>
-
-        <Card>
-          <span className="metric-label">Pending Invoices</span>
-          <strong className="metric-value">{totalPending}</strong>
-        </Card>
-      </div>
-
-      <div className="filter-bar customer-filter-bar">
-        <input
-          placeholder="Search customers..."
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-        <button className="customer-view-link" type="button" onClick={exportCsv}>Export CSV</button>
-      </div>
-
-      {loading ? (
-        <Card>
-          <p className="empty-copy">Loading customers...</p>
-        </Card>
-      ) : customers.length === 0 ? (
-        <div className="invoice-empty">
-          <h2>No customers yet</h2>
-          <p>Customers are created automatically when you create invoices.</p>
-        </div>
-      ) : filteredCustomers.length === 0 ? (
-        <div className="invoice-empty">
-          <h2>No matching customers</h2>
-          <p>Try a different name, email, or location.</p>
-        </div>
-      ) : (
-        <div className="customer-grid">
-          {filteredCustomers.map((customer) => {
-            const paid = customer.invoices
-              .filter(
-                (invoice) =>
-                  getInvoiceStatus(invoice.status, invoice.dueDate) === "Paid"
-              )
-              .length;
-
-            const pending = customer.invoices
-              .filter(
-                (invoice) =>
-                  getInvoiceStatus(invoice.status, invoice.dueDate) ===
-                  "Pending"
-              )
-              .length;
-
-            const overdue = customer.invoices
-              .filter(
-                (invoice) =>
-                  getInvoiceStatus(invoice.status, invoice.dueDate) ===
-                  "Overdue"
-              )
-              .length;
-
-            return (
-              <Card key={customer.id}>
-                <div className="customer-card">
-                  <div className="customer-card-header">
-                    <div>
-                      <h3>{customer.name}</h3>
-                      <p>{customer.email}</p>
-                    </div>
-
-                    <span>{customer.invoices.length} invoices</span>
-                  </div>
-
-                  <div className="customer-location">
-                    {customer.country}, {customer.state}
-                  </div>
-
-                  <p className="customer-address">
-                    {customer.address} {customer.zipcode}
-                  </p>
-
-                  <div className="customer-money-grid">
-                    <div>
-                      <span>Paid</span>
-                      <strong>{paid}</strong>
-                    </div>
-
-                    <div>
-                      <span>Pending</span>
-                      <strong>{pending}</strong>
-                    </div>
-
-                    <div>
-                      <span>Overdue</span>
-                      <strong>{overdue}</strong>
-                    </div>
-                  </div>
-
-                  <Link
-                    href={`/customers/${customer.id}`}
-                    className="customer-view-link"
-                  >
-                    View Customer
-                  </Link>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
+  return <div className="page customers-page"><PageHeader title="Customers" /><div className="customer-metric-grid"><div className="customer-metric"><span>Total customers</span><strong>{customers.length}</strong><small>Customers with PathPayX records</small></div><div className="customer-metric"><span>Paid invoices</span><strong>{paidInvoices.length}</strong><small>Successful customer payments</small></div><div className="customer-metric"><span>Needs attention</span><strong>{pendingInvoices.length}</strong><small>Pending or overdue invoices</small></div><div className="customer-metric"><span>Customer revenue</span><strong>{formatCurrency(revenue, "USD")}</strong><small>Paid invoice volume</small></div></div><Card><div className="customers-header"><div><h2 className="panel-title">All customers</h2><p className="empty-copy">Customers are created automatically when you create an invoice.</p></div><button className="customer-view-link" type="button" onClick={exportCsv}>Export CSV</button></div><div className="customers-filters"><input aria-label="Search customers" placeholder="Search customers" value={search} onChange={(event) => setSearch(event.target.value)} /></div>{loading ? <p className="empty-copy">Loading customers...</p> : customers.length === 0 ? <p className="empty-copy">No customers yet. Create an invoice to add your first customer.</p> : filtered.length === 0 ? <p className="empty-copy">No customers match your search.</p> : <div className="customers-table-wrap"><table className="customers-table"><thead><tr><th>Customer</th><th>Email</th><th>Location</th><th>Invoices</th><th>Paid</th><th>Created</th><th></th></tr></thead><tbody>{filtered.map((customer) => { const paid = customer.invoices.filter((invoice) => invoice.status === "Paid"); return <tr key={customer.id}><td><Link href={`/customers/${customer.id}`} className="customer-name-link">{customer.name}</Link><small>#{customer.id.slice(-8).toUpperCase()}</small></td><td>{customer.email}</td><td>{customer.country}, {customer.state}</td><td>{customer.invoices.length}</td><td>{formatCurrency(paid.reduce((sum, invoice) => sum + Number(invoice.amount), 0), paid[0]?.currency || "USD")}</td><td>{date(customer.createdAt)}</td><td><Link href={`/customers/${customer.id}`} className="customer-view-link">View</Link></td></tr>; })}</tbody></table></div>}<div className="customers-footer">Showing {filtered.length} of {customers.length} customers</div></Card></div>;
 }
