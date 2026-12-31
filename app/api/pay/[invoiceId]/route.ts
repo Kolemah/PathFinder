@@ -35,6 +35,18 @@ function invoiceResponse(invoice: {
   user: {
     name: string;
     email: string;
+    accountSettings?: {
+      brandColor?: string;
+      accentColor?: string;
+      checkoutSuccessMessage?: string;
+      supportEmail?: string;
+      supportUrl?: string;
+      returnUrl?: string;
+      logoUrl?: string;
+      checkoutFeePreference?: string;
+      adaptivePricing?: boolean;
+      enabledPaymentMethods?: string;
+    } | null;
   };
 }) {
   return {
@@ -60,6 +72,7 @@ function invoiceResponse(invoice: {
     fundsReleasedAt: invoice.fundsReleasedAt,
     customer: invoice.customer,
     business: invoice.user,
+    branding: invoice.user.accountSettings || null,
   };
 }
 
@@ -79,6 +92,17 @@ export async function GET(
         select: {
           name: true,
           email: true,
+          accountSettings: {
+            select: {
+              brandColor: true,
+              accentColor: true,
+              checkoutSuccessMessage: true,
+              supportEmail: true,
+              supportUrl: true,
+              returnUrl: true,
+              logoUrl: true,
+            },
+          },
         },
       },
     },

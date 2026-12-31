@@ -40,6 +40,15 @@ type PaymentInvoice = {
     name: string;
     email: string;
   };
+  branding: {
+    brandColor: string;
+    accentColor: string;
+    checkoutSuccessMessage: string;
+    supportEmail: string;
+    supportUrl: string;
+    returnUrl: string;
+    logoUrl: string;
+  } | null;
 };
 
 export default function PayInvoicePage() {
@@ -175,7 +184,7 @@ export default function PayInvoicePage() {
 
   if (isPaid || paymentCompleted) {
     return (
-      <main className="payment-page payment-confirmation-page">
+      <main className="payment-page payment-confirmation-page" style={{ background: invoice.branding?.brandColor || undefined }}>
         <div className="payment-card payment-confirmation-card">
           <div className="payment-confirmation-icon" aria-hidden="true">
             <CheckCircle size={72} strokeWidth={2.4} />
@@ -183,7 +192,7 @@ export default function PayInvoicePage() {
 
           <h1>Payment Completed!</h1>
           <p className="payment-confirmation-copy">
-            Your payment was completed through Whop. This payment link is now closed and cannot be used again.
+            {invoice.branding?.checkoutSuccessMessage || "Your payment was completed securely. This payment link is now closed and cannot be used again."}
           </p>
 
           <div className="payment-confirmation-list">
@@ -214,10 +223,10 @@ export default function PayInvoicePage() {
   }
 
   return (
-    <main className="payment-page">
+    <main className="payment-page" style={{ background: invoice.branding?.brandColor || undefined }}>
       <div className="payment-card">
         <div className="payment-header">
-          <Image src="/logo-pathpayx-brand.png" alt="PathPayX" width={150} height={56} />
+          <Image src={invoice.branding?.logoUrl || "/logo-pathpayx-brand.png"} alt={invoice.business.name || "PathPayX"} width={150} height={56} unoptimized />
           <span
             className={
               displayStatus === "Overdue"
@@ -274,8 +283,11 @@ export default function PayInvoicePage() {
           <p>
             {isExpired
               ? "This invoice has passed its due date. Please contact the sender for a new invoice."
-              : "You will be redirected to Whop hosted checkout to complete this payment securely."}
+              : invoice.branding?.supportEmail
+              ? `You will be redirected to secure checkout. Questions? Contact ${invoice.branding.supportEmail}.`
+              : "You will be redirected to secure checkout to complete this payment."}
           </p>
+          {invoice.branding?.supportUrl && <a className="customer-view-link" href={invoice.branding.supportUrl}>Contact support</a>}
         </div>
       </div>
     </main>
